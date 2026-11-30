@@ -1,22 +1,25 @@
-FROM openresty/openresty:alpine-fat
+FROM openresty/openresty:1.31.9.1-1-alpine-fat
 
 ARG LUA_RESTY_AUTO_SSL_VERSION="0.13.1"
-RUN apk add \
-      --no-cache --virtual runtime \
+ARG LUA_RESTY_HTTP_VERSION="0.18.0"
+
+# lua-resty-auto-ssl vendors sockproc (unmaintained since 2019, it declares a
+# callback as `void proc_exit()`), which no longer compiles in the C23 default
+# mode of GCC 15. So a temporary compiler wrapper builds it in C17 mode and is
+# removed again after the Lua modules are installed.
+RUN apk add --no-cache \
       bash \
       coreutils \
       curl \
       diffutils \
       grep \
       openssl \
-      sed && \
-      # Even though we install full pkill (via the procps package, which we do for
-      # "-U" support in our tests), the /usr/bin version that symlinks BusyBox's
-      # more limited pkill version takes precedence. So manually remove this
-      # BusyBox symlink to the full pkill version is used.
-      if [ -L /usr/bin/pkill ]; then rm /usr/bin/pkill; fi \
-    && luarocks install lua-resty-http \
-    && luarocks install lua-resty-auto-ssl $LUA_RESTY_AUTO_SSL_VERSION \
+      sed \
+    && printf '#!/bin/sh\nexec /usr/bin/gcc -std=gnu17 -Wno-error=incompatible-pointer-types "$@"\n' > /usr/local/bin/gcc \
+    && chmod +x /usr/local/bin/gcc \
+    && luarocks install lua-resty-http "$LUA_RESTY_HTTP_VERSION" \
+    && luarocks install lua-resty-auto-ssl "$LUA_RESTY_AUTO_SSL_VERSION" \
+    && rm /usr/local/bin/gcc \
     && addgroup -S nginx \
     && adduser -D -S -h /var/cache/nginx -s /sbin/nologin -G nginx nginx \
     && mkdir -p /certificates \
@@ -42,5 +45,7 @@ COPY nginx.vh.default.conf /usr/local/openresty/nginx/conf.d/default.conf
 VOLUME /certificates /usr/local/openresty/nginx
 
 USER root
+
+EXPOSE 80 443
 
 ENTRYPOINT ["/usr/local/openresty/nginx/sbin/nginx", "-g", "daemon off;"]
