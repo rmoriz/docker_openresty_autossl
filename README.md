@@ -6,9 +6,11 @@ are requested from Let's Encrypt on the first TLS handshake for a domain and
 renewed in the background. Common practices of the official nginx image
 (`/certificates` volume, `nginx` user, default vhost) are kept.
 
-Prebuilt images are available at
-[rmoriz/openresty_autossl on Docker Hub](https://hub.docker.com/r/rmoriz/openresty_autossl/).
-Build locally if you want the versions from this Dockerfile.
+Prebuilt multi-arch images (`linux/amd64`, `linux/arm64`) are published to
+[ghcr.io/rmoriz/openresty_autossl](https://github.com/rmoriz/docker_openresty_autossl/pkgs/container/openresty_autossl);
+[rmoriz/openresty_autossl on Docker Hub](https://hub.docker.com/r/rmoriz/openresty_autossl/)
+is updated manually from the same tree. Build locally if you want the versions
+from this Dockerfile.
 
 ## Build
 
@@ -36,6 +38,22 @@ upstream master. The Dockerfile pins the branch head by commit; to move it:
 git ls-remote https://github.com/rmoriz/lua-resty-auto-ssl.git \
   refs/heads/stack/14-dependency-refresh
 # -> put the SHA into LUA_RESTY_AUTO_SSL_COMMIT in the Dockerfile
+```
+
+## Publishing
+
+GitHub Actions (`.github/workflows/build.yml`) builds `linux/amd64` and
+`linux/arm64` on every push to `master`, on `v*` tags and on manual dispatch,
+and pushes to GHCR; pull requests only build. Tags are `latest` and `YYYYMMDD`
+on the default branch, the git tag name for tags, and `sha-<short>` for every
+build.
+
+Docker Hub no longer has automated builds. To publish the same tree there:
+
+```shell
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t rmoriz/openresty_autossl:latest \
+  -t "rmoriz/openresty_autossl:$(date +%Y%m%d)" --push .
 ```
 
 ## Usage
