@@ -1,19 +1,19 @@
 FROM openresty/openresty:1.31.9.1-1-alpine
 
-# lua-resty-auto-ssl has not had a release since 2019, so build the current
-# master. Update with:
-#   git ls-remote https://github.com/auto-ssl/lua-resty-auto-ssl.git HEAD
-ARG LUA_RESTY_AUTO_SSL_COMMIT="d9146aeaf55cce437c40a6474edacd0eeb910eb1"
+# lua-resty-auto-ssl has not had a release since 2019. Build the
+# `stack/14-dependency-refresh` branch of the rmoriz fork, which carries the
+# unmerged fixes (renewal/storage/SSL hardening, refreshed CI and toolchain
+# pins) on top of upstream master. Update with:
+#   git ls-remote https://github.com/rmoriz/lua-resty-auto-ssl.git \
+#     refs/heads/stack/14-dependency-refresh
+ARG LUA_RESTY_AUTO_SSL_REPO="https://github.com/rmoriz/lua-resty-auto-ssl"
+ARG LUA_RESTY_AUTO_SSL_COMMIT="c8adb4f6bca2e786742226aface5638835c0951d"
 
 ARG LUA_RESTY_HTTP_VERSION="0.18.0"
 ARG LUAROCKS_VERSION="3.13.0"
 
 # LuaRocks, the Lua modules and the C helpers vendored by lua-resty-auto-ssl
 # (shell-games, sockproc) are built here; the toolchain is removed afterwards.
-#
-# sockproc (unmaintained since 2019) declares a signal handler as
-# `void proc_exit()`, which no longer compiles in the C23 default mode of GCC
-# 15. A temporary compiler wrapper builds it in C17 mode.
 #
 # wget is a build dependency because LuaRocks shells out to wget, and the
 # BusyBox applet in the Alpine base image does not understand its flags.
@@ -31,8 +31,6 @@ RUN apk add --no-cache --virtual .build-deps \
       grep \
       openssl \
       sed \
-    && printf '#!/bin/sh\nexec /usr/bin/gcc -std=gnu17 -Wno-error=incompatible-pointer-types "$@"\n' > /usr/local/bin/gcc \
-    && chmod +x /usr/local/bin/gcc \
     && curl -fsSL "https://luarocks.github.io/luarocks/releases/luarocks-${LUAROCKS_VERSION}.tar.gz" -o /tmp/luarocks.tar.gz \
     && tar -xzf /tmp/luarocks.tar.gz -C /tmp \
     && cd "/tmp/luarocks-${LUAROCKS_VERSION}" \
@@ -43,12 +41,12 @@ RUN apk add --no-cache --virtual .build-deps \
     && make build \
     && make install \
     && luarocks install lua-resty-http "$LUA_RESTY_HTTP_VERSION" \
-    && curl -fsSL "https://github.com/auto-ssl/lua-resty-auto-ssl/archive/${LUA_RESTY_AUTO_SSL_COMMIT}.tar.gz" -o /tmp/auto-ssl.tar.gz \
+    && curl -fsSL "${LUA_RESTY_AUTO_SSL_REPO}/archive/${LUA_RESTY_AUTO_SSL_COMMIT}.tar.gz" -o /tmp/auto-ssl.tar.gz \
     && tar -xzf /tmp/auto-ssl.tar.gz -C /tmp \
     && cd "/tmp/lua-resty-auto-ssl-${LUA_RESTY_AUTO_SSL_COMMIT}" \
     && luarocks make lua-resty-auto-ssl-git-1.rockspec \
     && cd / \
-    && rm -rf /tmp/luarocks* /tmp/auto-ssl.tar.gz "/tmp/lua-resty-auto-ssl-${LUA_RESTY_AUTO_SSL_COMMIT}" /usr/local/bin/gcc \
+    && rm -rf /tmp/luarocks* /tmp/auto-ssl.tar.gz "/tmp/lua-resty-auto-ssl-${LUA_RESTY_AUTO_SSL_COMMIT}" \
     && apk del .build-deps \
     && addgroup -S nginx \
     && adduser -D -S -h /var/cache/nginx -s /sbin/nologin -G nginx nginx \

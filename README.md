@@ -21,15 +21,20 @@ The build is reproducible and pinned:
 | Component           | Version / ref (Dockerfile `ARG`)                    |
 | ------------------- | --------------------------------------------------- |
 | OpenResty           | `1.31.9.1-1-alpine` (Alpine 3.24.3)                   |
-| lua-resty-auto-ssl  | `d9146ae` (upstream master)                           |
+| lua-resty-auto-ssl  | `c8adb4f` (rmoriz fork, `stack/14-dependency-refresh`) |
 | lua-resty-http      | `0.18.0`                                              |
+| dehydrated          | `0.7.2` (`fcca67b`, fetched by the library's Makefile) |
 | LuaRocks            | `3.13.0` (build tool, installed)                      |
 
-lua-resty-auto-ssl has no release since 0.13.1 (2019), so the image builds the
-current master. To pick up newer upstream commits:
+lua-resty-auto-ssl has no release since 0.13.1 (2019). The image builds the
+`stack/14-dependency-refresh` branch of
+[rmoriz/lua-resty-auto-ssl](https://github.com/rmoriz/lua-resty-auto-ssl),
+which carries the unmerged fixes and refreshed dependency pins on top of
+upstream master. The Dockerfile pins the branch head by commit; to move it:
 
 ```shell
-git ls-remote https://github.com/auto-ssl/lua-resty-auto-ssl.git HEAD
+git ls-remote https://github.com/rmoriz/lua-resty-auto-ssl.git \
+  refs/heads/stack/14-dependency-refresh
 # -> put the SHA into LUA_RESTY_AUTO_SSL_COMMIT in the Dockerfile
 ```
 
@@ -59,13 +64,17 @@ the internet, restrict `allow_domain` to your own zones.
 
 ## Caveats
 
-- **lua-resty-auto-ssl is effectively unmaintained.** Last release was 0.13.1 in
-  2019; master only carries small fixes. The ACME client it shells out to is
-  the bundled `dehydrated` 0.6.5 from the same era.
+- **lua-resty-auto-ssl is effectively unmaintained upstream.** Last release was
+  0.13.1 in 2019. This image builds the rmoriz fork's
+  `stack/14-dependency-refresh` branch, which collects the unmerged fixes
+  (renewal isolation, atomic storage, hardened hook authentication, build
+  toolchain) on top of upstream master. The ACME client is dehydrated 0.7.2,
+  fetched by the library's Makefile at build time.
 - **OCSP is gone at Let's Encrypt.** The responders were switched off on
-  2025-08-06 and certificates no longer carry OCSP URLs, so stapling is a no-op.
-  lua-resty-auto-ssl still queries OCSP on every handshake and fails; that
-  expected failure is logged at `ngx.INFO` (see `auto-ssl.conf`).
+  2025-08-06 and certificates no longer carry OCSP URLs. The library detects
+  that and skips stapling without an error per handshake;
+  `ocsp_stapling_error_level` is kept at `ngx.INFO` for CAs whose advertised
+  responder fails (see `auto-ssl.conf`).
 - The image is built on `openresty/openresty:alpine`, not `alpine-fat`; the
   compiler, Perl and opm/resty tooling are not installed. `resty` and `opm` ship
   with OpenResty but are Perl scripts and therefore do not run here.
