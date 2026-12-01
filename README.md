@@ -49,12 +49,20 @@ and pushes to GHCR; pull requests only build. Tags are `latest` and `YYYYMMDD`
 on the default branch, the git tag name for tags, and `sha-<short>` for every
 build.
 
-Docker Hub no longer has automated builds. To publish the same tree there:
+Docker Hub no longer has automated builds. Manual releases mirror the GHCR tags
+(`latest`, `YYYYMMDD`, `sha-<short>`) and carry the same labels:
 
 ```shell
+REV=$(git rev-parse HEAD)
 docker buildx build --platform linux/amd64,linux/arm64 \
   -t rmoriz/openresty_autossl:latest \
-  -t "rmoriz/openresty_autossl:$(date +%Y%m%d)" --push .
+  -t "rmoriz/openresty_autossl:$(date +%Y%m%d)" \
+  -t "rmoriz/openresty_autossl:sha-$(git rev-parse --short=7 HEAD)" \
+  --label org.opencontainers.image.title=openresty_autossl \
+  --label org.opencontainers.image.source=https://github.com/rmoriz/docker_openresty_autossl \
+  --label org.opencontainers.image.revision="$REV" \
+  --label org.opencontainers.image.licenses=MIT \
+  --provenance=true --sbom=true --push .
 ```
 
 ## Usage
