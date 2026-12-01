@@ -1,13 +1,13 @@
 FROM openresty/openresty:1.31.9.1-1-alpine
 
-# lua-resty-auto-ssl has not had a release since 2019. Build the
-# `stack/14-dependency-refresh` branch of the rmoriz fork, which carries the
-# unmerged fixes (renewal/storage/SSL hardening, refreshed CI and toolchain
-# pins) on top of upstream master. Update with:
-#   git ls-remote https://github.com/rmoriz/lua-resty-auto-ssl.git \
-#     refs/heads/stack/14-dependency-refresh
+# lua-resty-auto-ssl has not had a release since 2019. Build the newest branch
+# of the rmoriz fork's patch stack (`stack/17-retire-openresty-1.13`), which
+# carries the unmerged fixes (renewal/storage/SSL hardening, refreshed CI and
+# toolchain pins) on top of upstream master. Update with:
+#   git ls-remote --heads https://github.com/rmoriz/lua-resty-auto-ssl.git \
+#     'refs/heads/stack/*' | sort -t/ -k4 -V | tail -1
 ARG LUA_RESTY_AUTO_SSL_REPO="https://github.com/rmoriz/lua-resty-auto-ssl"
-ARG LUA_RESTY_AUTO_SSL_COMMIT="c8adb4f6bca2e786742226aface5638835c0951d"
+ARG LUA_RESTY_AUTO_SSL_COMMIT="e1222b238078edd4775881042d402027bd4f0a34"
 
 ARG LUA_RESTY_HTTP_VERSION="0.18.0"
 ARG LUAROCKS_VERSION="3.13.0"

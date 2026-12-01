@@ -23,20 +23,21 @@ The build is reproducible and pinned:
 | Component           | Version / ref (Dockerfile `ARG`)                    |
 | ------------------- | --------------------------------------------------- |
 | OpenResty           | `1.31.9.1-1-alpine` (Alpine 3.24.3)                   |
-| lua-resty-auto-ssl  | `c8adb4f` (rmoriz fork, `stack/14-dependency-refresh`) |
+| lua-resty-auto-ssl  | `e1222b2` (rmoriz fork, `stack/17-retire-openresty-1.13`) |
 | lua-resty-http      | `0.18.0`                                              |
 | dehydrated          | `0.7.2` (`fcca67b`, fetched by the library's Makefile) |
 | LuaRocks            | `3.13.0` (build tool, installed)                      |
 
 lua-resty-auto-ssl has no release since 0.13.1 (2019). The image builds the
-`stack/14-dependency-refresh` branch of
-[rmoriz/lua-resty-auto-ssl](https://github.com/rmoriz/lua-resty-auto-ssl),
-which carries the unmerged fixes and refreshed dependency pins on top of
-upstream master. The Dockerfile pins the branch head by commit; to move it:
+`stack/17-retire-openresty-1.13` branch of
+[rmoriz/lua-resty-auto-ssl](https://github.com/rmoriz/lua-resty-auto-ssl), the
+head of a patch stack that carries the unmerged fixes and refreshed dependency
+pins on top of upstream master. The Dockerfile pins the branch head by commit;
+to move it:
 
 ```shell
-git ls-remote https://github.com/rmoriz/lua-resty-auto-ssl.git \
-  refs/heads/stack/14-dependency-refresh
+git ls-remote --heads https://github.com/rmoriz/lua-resty-auto-ssl.git \
+  'refs/heads/stack/*' | sort -t/ -k4 -V | tail -1
 # -> put the SHA into LUA_RESTY_AUTO_SSL_COMMIT in the Dockerfile
 ```
 
@@ -83,8 +84,8 @@ the internet, restrict `allow_domain` to your own zones.
 ## Caveats
 
 - **lua-resty-auto-ssl is effectively unmaintained upstream.** Last release was
-  0.13.1 in 2019. This image builds the rmoriz fork's
-  `stack/14-dependency-refresh` branch, which collects the unmerged fixes
+  0.13.1 in 2019. This image builds the head of the rmoriz fork's patch stack
+  (`stack/17-retire-openresty-1.13`), which collects the unmerged fixes
   (renewal isolation, atomic storage, hardened hook authentication, build
   toolchain) on top of upstream master. The ACME client is dehydrated 0.7.2,
   fetched by the library's Makefile at build time.
